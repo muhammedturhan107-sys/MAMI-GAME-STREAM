@@ -42,8 +42,16 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Extract source
-        run: unzip -q MAMI-GAME-STREAM-SOURCE-0.1.0.zip
+      - name: Extract source archive
+        run: |
+          if unzip -tq MAMI-GAME-STREAM-SOURCE-0.1.0.zip >/dev/null 2>&1; then
+            unzip -q MAMI-GAME-STREAM-SOURCE-0.1.0.zip
+          else
+            echo "Archive is not a ZIP; checking whether the Git blob contains base64 text."
+            base64 -d MAMI-GAME-STREAM-SOURCE-0.1.0.zip > /tmp/mami-source.zip
+            unzip -tq /tmp/mami-source.zip
+            unzip -q /tmp/mami-source.zip
+          fi
 
       - name: Build debug APK
         run: gradle -p MAMI-GAME-STREAM assembleDebug --stacktrace
