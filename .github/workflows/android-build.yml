@@ -12,7 +12,7 @@ on:
       - "README.md"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -55,7 +55,15 @@ jobs:
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: MAMI-GAME-STREAM-v0.5.0-debug
+          name: MAMI-GAME-STREAM-v0.6.1-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-build-${{ github.run_number }}
+          name: MAMI GAME STREAM APK build ${{ github.run_number }}
+          body: Automatically built debug APK. Install on Android and allow installation from this source.
+          files: app/build/outputs/apk/debug/app-debug.apk
+          make_latest: true
