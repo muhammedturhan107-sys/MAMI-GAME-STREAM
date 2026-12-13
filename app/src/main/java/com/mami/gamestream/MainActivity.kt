@@ -59,7 +59,7 @@ object ControlJson {
 class MainActivity:ComponentActivity() {
     private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
-            val i = Intent(this, OverlayService::class.java).setAction(OverlayService.ADD_IMAGE).setData(uri)
+            val i = Intent(this, OverlayService::class.java).setAction(OverlayService.ADD_IMAGE).setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             startService(i)
         }
     }
