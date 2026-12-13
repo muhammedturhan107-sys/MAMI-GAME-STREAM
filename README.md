@@ -1,24 +1,9 @@
-# MAMI GAME STREAM
+# MAMI GAME STREAM · 0.5.0
 
-Android companion app source project for configuring an on-screen Minecraft control layout.
+Android source project: Kotlin + Jetpack Compose. Target Android 16 / API 36; minimum Android 8.0 / API 26.
 
-## Current source snapshot
+Included: neon interface, editable Minecraft control layout profile, X/Y/opacity controls, JSON profile persistence, Android overlay settings shortcut, MJLauncher/PojavLauncher launch-intent lookup.
 
-- Version: 0.1.0
-- Target device noted during planning: Redmi 14C / Android 16
-- Stack: Kotlin, Jetpack Compose, Android SDK
-- Includes a control-layout data model, JSON profile encoding/decoding, a neon-themed editor UI, and an Android AccessibilityService that can dispatch touch gestures.
+Limitations: this is a control-layout/profile manager, not yet a live in-game controller. It does not inject keyboard or mouse input into Minecraft, does not provide a floating in-game overlay, and does not integrate TikTok Live. Android Accessibility gesture dispatch cannot send arbitrary keyboard events to another app. No screen-capture protections are bypassed. Physical Redmi 14C testing has not been performed.
 
-## Important limitations
-
-This snapshot is a source prototype, **not a finished controller**. Android AccessibilityService gesture dispatch does not inject arbitrary keyboard events into another app, so WASD, Space, Shift, Ctrl, mouse buttons, and hotbar controls are not yet delivered to Minecraft. The preview/editor is not yet a true floating in-game overlay. MJLauncher package detection and launch integration are unverified. TikTok Live integration is not implemented.
-
-The project has not been compiled into an APK or tested on a physical Redmi 14C. See [TEST-REPORT.md](TEST-REPORT.md) in the source archive.
-
-## Source archive
-
-The complete 0.1.0 source archive is provided as a downloadable ZIP in this repository's Releases/Assets once published, and the source files are being added to the repository.
-
-## Next engineering step
-
-Inspect the exact MJLauncher/MojoLauncher input and overlay APIs, then implement a supported integration path before claiming game-input functionality.
+Build with JDK 17, Gradle 8.11.1 and Android SDK Platform 36 using `gradle assembleDebug`.
