@@ -4,6 +4,8 @@ import android.content.Intent
 import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -55,7 +57,22 @@ object ControlJson {
 }
 
 class MainActivity:ComponentActivity() {
-    override fun onCreate(savedInstanceState:Bundle?) { super.onCreate(savedInstanceState); setContent { MamiApp() } }
+    private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val i = Intent(this, OverlayService::class.java).setAction(OverlayService.ADD_IMAGE).setData(uri)
+            startService(i)
+        }
+    }
+    override fun onCreate(savedInstanceState:Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (intent?.action == OverlayService.PICK_IMAGE) imagePicker.launch("image/*")
+        setContent { MamiApp() }
+    }
+    override fun onNewIntent(intent:Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == OverlayService.PICK_IMAGE) imagePicker.launch("image/*")
+    }
 }
 
 @Composable
@@ -169,8 +186,16 @@ private fun MamiApp() {
                             val pkg = selectedAppPackage
                             val launch = pkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
                             if (launch != null) {
-                                runCatching { context.startActivity(launch) }
-                                    .onFailure { message = "Uygulama açılamadı: ${it.localizedMessage ?: "bilinmeyen hata"}" }
+                                if (!Settings.canDrawOverlays(context)) {
+                                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+context.packageName)))
+                                    message = "Önce diğer uygulamaların üzerinde gösterme iznini ver."
+                                } else {
+                                    runCatching {
+                                        val serviceIntent = Intent(context, OverlayService::class.java)
+                                        if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(serviceIntent) else context.startService(serviceIntent)
+                                        context.startActivity(launch)
+                                    }.onFailure { message = "Başlatılamadı: " + (it.localizedMessage ?: "bilinmeyen hata") }
+                                }
                             } else {
                                 message = "Önce UYGULAMA SEÇ bölümünden yüklü launcher'ı seç."
                             }
