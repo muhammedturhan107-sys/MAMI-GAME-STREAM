@@ -1,6 +1,7 @@
 package com.mami.gamestream
 
 import android.content.Intent
+import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -64,10 +65,48 @@ private fun MamiApp() {
     var profile by remember { mutableStateOf(runCatching { prefs.getString("active",null)?.let(ControlJson::decode) ?: ControlJson.defaults() }.getOrElse { ControlJson.defaults() }) }
     var selected by remember { mutableStateOf(profile.controls.first().id) }
     var page by remember { mutableIntStateOf(0) }
-    var message by remember { mutableStateOf("Sürüm 0.5 · Kontrol profili hazır") }
+    var message by remember { mutableStateOf("Sürüm 0.6 · Launcher seçimi hazır") }
+    var appPickerOpen by remember { mutableStateOf(false) }
+    var selectedAppPackage by remember { mutableStateOf(prefs.getString("launcher_package", null)) }
+    var selectedAppLabel by remember { mutableStateOf(prefs.getString("launcher_label", null)) }
+    var installedApps by remember { mutableStateOf(emptyList<ResolveInfo>()) }
     val selectedItem=profile.controls.firstOrNull { it.id==selected }
     MaterialTheme(colorScheme=darkColorScheme(primary=Neon,secondary=Purple,background=Bg,surface=Panel)) {
         Surface(Modifier.fillMaxSize(),color=Bg) {
+            if (appPickerOpen) {
+                AlertDialog(
+                    onDismissRequest = { appPickerOpen = false },
+                    containerColor = Panel,
+                    title = { Text("UYGULAMA SEÇ", color = Color.White, fontWeight = FontWeight.Bold) },
+                    text = {
+                        if (installedApps.isEmpty()) {
+                            Text("Açılabilir uygulama bulunamadı.", color = Muted)
+                        } else {
+                            LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                items(installedApps, key = { it.activityInfo.packageName }) { info ->
+                                    val label = info.loadLabel(context.packageManager).toString()
+                                    TextButton(
+                                        onClick = {
+                                            selectedAppPackage = info.activityInfo.packageName
+                                            selectedAppLabel = label
+                                            prefs.edit().putString("launcher_package", selectedAppPackage).putString("launcher_label", selectedAppLabel).apply()
+                                            appPickerOpen = false
+                                            message = "$label seçildi."
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(label, color = Color.White, modifier = Modifier.weight(1f))
+                                        Text("SEÇ", color = Neon)
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { appPickerOpen = false }) { Text("KAPAT", color = Neon) }
+                    }
+                )
+            }
             Column(Modifier.fillMaxSize().padding(18.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -119,9 +158,22 @@ private fun MamiApp() {
                     else -> {
                         ActionCard("KONTROL DÜZENLEYİCİ","WASD, SPACE, SHIFT, CTRL, E, Q, F, LMB, RMB ve 1–9 profili",Purple) { page=1 }
                         ActionCard("İZİNLER","Android overlay izin ayarları",Neon) { page=2 }
-                        ActionCard("MJLAUNCHER'I AÇ","Yüklü launcher paketini açmayı dene",Purple) {
-                            val launch=context.packageManager.getLaunchIntentForPackage("git.artdeell.mjlauncher") ?: context.packageManager.getLaunchIntentForPackage("net.kdt.pojavlaunch")
-                            if(launch!=null) context.startActivity(launch) else message="MJLauncher paketi bulunamadı."
+                        ActionCard("UYGULAMA SEÇ", selectedAppLabel ?: "Listeden MJLauncher'ı veya başka bir uygulamayı seç", Neon) {
+                            val queryIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                            installedApps = context.packageManager.queryIntentActivities(queryIntent, 0)
+                                .filter { it.activityInfo.packageName != context.packageName }
+                                .sortedBy { it.loadLabel(context.packageManager).toString().lowercase() }
+                            appPickerOpen = true
+                        }
+                        ActionCard("SEÇİLEN UYGULAMAYI AÇ", selectedAppLabel ?: "Önce UYGULAMA SEÇ bölümünden launcher seç", Purple) {
+                            val pkg = selectedAppPackage
+                            val launch = pkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
+                            if (launch != null) {
+                                runCatching { context.startActivity(launch) }
+                                    .onFailure { message = "Uygulama açılamadı: ${it.localizedMessage ?: "bilinmeyen hata"}" }
+                            } else {
+                                message = "Önce UYGULAMA SEÇ bölümünden yüklü launcher'ı seç."
+                            }
                         }
                         ActionCard("VARSAYILANA DÖN","Minecraft Java kontrol profili",Neon) {
                             profile=ControlJson.defaults(); selected=profile.controls.first().id; message="Varsayılan profil yüklendi."
