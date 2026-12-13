@@ -116,7 +116,7 @@ class OverlayService : Service() {
         })
         root.addView(status)
         root.addView(button("TUŞ EKLE") { addText("E") })
-        root.addView(button("YAZI EKLE") { addText("Metin") })
+        root.addView(button("YAZI EKLE") { val field=EditText(this); field.hint="Ekrana eklenecek yazı"; android.app.AlertDialog.Builder(this).setTitle("YAZI EKLE").setView(field).setNegativeButton("İPTAL",null).setPositiveButton("EKLE") { _,_ -> if(field.text.isNotBlank()) addText(field.text.toString()) }.show() })
         root.addView(button("GÖRSEL EKLE") {
             val i=Intent(this,MainActivity::class.java).setAction(PICK_IMAGE)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -128,7 +128,7 @@ class OverlayService : Service() {
         })
         root.addView(button("KAPAT") { closePanel() })
         panel=root
-        wm.addView(root,lp(300,WindowManager.LayoutParams.WRAP_CONTENT))
+        wm.addView(root,lp(300,WindowManager.LayoutParams.WRAP_CONTENT).apply { flags=WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN; softInputMode=WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE })
     }
 
     private fun addText(value:String) {
