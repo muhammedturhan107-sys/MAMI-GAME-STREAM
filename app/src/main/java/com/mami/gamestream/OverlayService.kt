@@ -77,12 +77,13 @@ class OverlayService : Service() {
 
     private fun showBubble() {
         val b=TextView(this).apply {
-            text="M"; textSize=20f; gravity=Gravity.CENTER
-            setTextColor(Color.rgb(168,255,53)); setBackgroundColor(Color.rgb(38,20,58))
-            setPadding(15,10,15,10); setOnClickListener { togglePanel() }; setOnTouchListener(drag())
+            text=""; textSize=1f; gravity=Gravity.CENTER
+            setBackgroundColor(Color.argb(150,168,255,53))
+            setPadding(0,0,0,0); contentDescription="MAMI menüsünü aç"
+            setOnClickListener { togglePanel() }; setOnTouchListener(drag())
         }
         bubble=b
-        wm.addView(b,lp(58,58))
+        wm.addView(b,lp(8,64))
     }
 
     private fun button(label:String, action:()->Unit)=Button(this).apply {
@@ -116,7 +117,16 @@ class OverlayService : Service() {
         })
         root.addView(status)
         root.addView(button("TUŞ EKLE") { addText("E") })
-        root.addView(button("YAZI EKLE") { val field=EditText(this); field.hint="Ekrana eklenecek yazı"; android.app.AlertDialog.Builder(this).setTitle("YAZI EKLE").setView(field).setNegativeButton("İPTAL",null).setPositiveButton("EKLE") { _,_ -> if(field.text.isNotBlank()) addText(field.text.toString()) }.show() })
+        val customText=EditText(this).apply {
+            hint="Ekrana eklenecek yazıyı buraya yaz"
+            setHintTextColor(Color.LTGRAY); setTextColor(Color.WHITE); setSingleLine(true)
+        }
+        root.addView(customText,LinearLayout.LayoutParams(-1,52))
+        root.addView(button("YAZI EKLE") {
+            val value=customText.text.toString().trim()
+            if(value.isNotEmpty()) { addText(value); customText.text.clear() }
+            else status.text="Önce eklenecek yazıyı yaz."
+        })
         root.addView(button("GÖRSEL EKLE") {
             val i=Intent(this,MainActivity::class.java).setAction(PICK_IMAGE)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
